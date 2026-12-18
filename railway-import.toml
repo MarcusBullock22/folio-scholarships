@@ -1,0 +1,8 @@
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "Dockerfile"
+
+[deploy]
+cronSchedule = "17 4 * * *"
+startCommand = "python ingest.py rss"
+restartPolicyType = "NEVER"

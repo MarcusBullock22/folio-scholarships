@@ -1,0 +1,27 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: folio
+      POSTGRES_DB: folio
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
+    volumes:
+      - folio-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U folio -d folio"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+  web:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:5055:5055"
+    environment:
+      DATABASE_URL: postgresql://folio:${POSTGRES_PASSWORD}@db:5432/folio
+      FOLIO_SECRET: ${FOLIO_SECRET:?Set FOLIO_SECRET}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+volumes:
+  folio-db:
