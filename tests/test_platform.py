@@ -1,7 +1,7 @@
 import os
 
 if os.getenv("FOLIO_TESTING") != "1":
-    raise RuntimeError("Use python test_suite.py with an isolated database")
+    raise RuntimeError("Use python -m tests.run with an isolated database")
 import unittest
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
@@ -10,10 +10,10 @@ from uuid import uuid4
 
 from sqlalchemy import select
 
-from database import catalog, engine, refreshes
-from ingest import load, normalize, refresh, samples
-from matching import dashboard, rank
-from workspace import app
+from folio.catalog.ingest import load, normalize, refresh, samples
+from folio.domain.matching import dashboard, rank
+from folio.storage.database import catalog, engine, refreshes
+from folio.web.app import app
 
 ORIGIN = {"Origin": "http://localhost", "X-Workspace": "1"}
 FEED = b"<rss><channel><item><title>Science</title><link>https://www.scholars4dev.com/example/</link></item></channel></rss>"
@@ -64,7 +64,9 @@ class Platform(unittest.TestCase):
 
     def test_local_matches(self):
         client, h, _ = account()
-        with patch("ingest.fetch_feed", side_effect=AssertionError("network")):
+        with patch(
+            "folio.catalog.ingest.download", side_effect=AssertionError("network")
+        ):
             for _ in range(4):
                 self.assertEqual(client.get("/matches", headers=h).status_code, 200)
 

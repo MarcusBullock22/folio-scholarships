@@ -1,6 +1,10 @@
 *
-!*.py
+!workspace.py
+!ingest.py
 !requirements.txt
-!examples.csv
-!static/
-!templates/
+!folio/
+!folio/**
+**/__pycache__/
+**/*.pyc
+**/.env*
+**/*.sqlite*

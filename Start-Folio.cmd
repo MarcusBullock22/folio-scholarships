@@ -18,7 +18,7 @@ if not errorlevel 1 goto start
 if errorlevel 1 goto fail
 copy /y requirements.txt .venv\folio-requirements.txt >nul
 :start
-".venv\Scripts\python.exe" personal.py
+".venv\Scripts\python.exe" -m folio.personal
 if errorlevel 1 goto fail
 exit /b 0
 :fail

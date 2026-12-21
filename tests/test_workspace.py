@@ -1,7 +1,7 @@
 import os
 
 if os.getenv("FOLIO_TESTING") != "1":
-    raise RuntimeError("Use python test_suite.py with an isolated database")
+    raise RuntimeError("Use python -m tests.run with an isolated database")
 import unittest
 from io import BytesIO
 from unittest.mock import patch
@@ -9,7 +9,7 @@ from uuid import uuid4
 
 from docx import Document
 
-from workspace import app
+from folio.web.app import app
 
 HEADERS = {"Origin": "http://localhost", "X-Workspace": "1"}
 
@@ -56,7 +56,7 @@ class WorkspaceTests(unittest.TestCase):
         )
 
     @patch.dict(os.environ, {"OPENAI_API_KEY": "mock"})
-    @patch("workspace.generate_essay", return_value="Sample")
+    @patch("folio.web.documents.generate_essay", return_value="Sample")
     def test_draft(self, generate):
         payload = {
             "title": "Grant",

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Folio · {{ "Guest demo" if guest else session.name }}</title><link rel="stylesheet" href="/static/style.css">
+<script type="module" src="/static/app.js"></script></head>
+<body data-uid="{{ 0 if guest else session.uid }}">
+<header><strong><i>F</i> Folio</strong><span>{{ "Guest demo" if guest else session.name }}</span><small id="saved" role="status">Connecting…</small><button id="logout" class="link">{{ "Reset demo" if guest else "Sign out" }}</button></header>
+{% if guest %}<div class="demo-note">Interactive demo · Fictional applications. Refresh to reset. Use sample information only. Match filters go to the server. Essays stay in this tab.</div>{% endif %}
+<main>
+<aside>
+<button class="wide" id="home">Overview &amp; discovery</button>
+<button id="import" class="link" hidden>Import legacy browser drafts</button>
+<div class="row"><h2>Applications</h2><button id="add" aria-label="New application">＋ New</button></div>
+<input type="search" id="search" placeholder="Search applications" aria-label="Search applications">
+<nav id="list"></nav>
+<button id="example" class="link">Load a sample application</button>
+<hr><a href="https://www.fastweb.com/college-scholarships/featured-scholarships" target="_blank" rel="noopener noreferrer">Explore Fastweb ↗</a>
+</aside>
+<article>
+{% include "overview.html" %}
+{% include "editor.html" %}
+</article></main></body></html>

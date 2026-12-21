@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
-const code = readFileSync("static/deadlines.js");
+const code = readFileSync("folio/web/static/dashboard/deadlines.js");
 const { timeline, calendar } = await import(
   "data:text/javascript;base64," + code.toString("base64")
 );

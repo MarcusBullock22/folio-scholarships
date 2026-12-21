@@ -5,7 +5,7 @@ from uuid import uuid4
 
 if os.getenv("FOLIO_TESTING") != "1":
     raise RuntimeError("Use test_suite.py")
-from workspace import app
+from folio.web.app import app
 
 
 class Personal(unittest.TestCase):
@@ -50,7 +50,8 @@ class Personal(unittest.TestCase):
             )
 
     def test_sources(self):
-        from feeds import identity, parse_feed
+        from folio.catalog.feeds import parse_feed
+        from folio.domain.links import identity
 
         url = "https://sites.uw.edu/gfis/award"
         rss = f"<rss><channel><item><title>Study</title><link>{url}</link><description>Deadline: Friday, January 1, 2027</description></item></channel></rss>"
@@ -61,8 +62,8 @@ class Personal(unittest.TestCase):
             list(parse_feed(rss, "Scholarship Region"))
 
     def test_criteria(self):
-        from ingest import normalize
-        from matching import rank
+        from folio.catalog.ingest import normalize
+        from folio.domain.matching import rank
 
         source = {
             "title": "SQL fellowship",

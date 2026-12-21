@@ -1,12 +1,12 @@
 import os
 
 if os.getenv("FOLIO_TESTING") != "1":
-    raise RuntimeError("Use python test_suite.py with an isolated database")
+    raise RuntimeError("Use python -m tests.run with an isolated database")
 
 import unittest
 from unittest.mock import patch
 
-from workspace import app
+from folio.web.app import app
 
 
 class GuestTests(unittest.TestCase):
