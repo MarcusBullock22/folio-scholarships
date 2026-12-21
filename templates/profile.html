@@ -1,0 +1,14 @@
+<details class="profile">
+<summary>Applicant profile · education, location and experience</summary>
+<p>Saved to your local account. Use excerpts without contact details. Local storage is not encrypted by Folio.</p>
+<div class="grid">
+{% for field,label in [('fullName','Full name'),('email','Email'),('degree','Target degree'),('major','Field of study'),('school','College or university'),('region','State of residence · two-letter code'),('citizenship','Citizenship · country code')] %}
+<label>{{label}}<input data-profile="{{field}}" maxlength="{{limits[field]}}"></label>
+{% endfor %}
+</div>
+<label>Achievements, awards and certifications<textarea data-profile="achievements" rows="3" maxlength="6000"></textarea></label>
+<label>Career and research goals<textarea data-profile="objective" rows="3" maxlength="3000"></textarea></label>
+<label>Import résumé text · DOCX up to 5 MB<input id="profileFile" type="file" accept=".docx"></label>
+<label>Saved résumé excerpts<textarea data-profile="background" maxlength="16000" rows="5"></textarea></label>
+<small id="profileMessage" role="status"></small>
+</details>

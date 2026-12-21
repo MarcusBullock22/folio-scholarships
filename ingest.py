@@ -3,34 +3,16 @@
 import argparse
 import csv
 import hashlib
-import re
 import time
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from urllib.parse import urlsplit
-from urllib.request import Request, urlopen
 
-from defusedxml.ElementTree import fromstring
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from database import catalog, engine, refreshes, runs, schema
-
-FEED = "https://www.scholars4dev.com/feed/"
-
-
-def rss(payload):
-    for item in fromstring(payload).findall("./channel/item"):
-        title = item.findtext("title", "").strip()
-        link = item.findtext("link", "").strip()
-        if urlsplit(link).hostname not in ("www.scholars4dev.com", "scholars4dev.com"):
-            raise ValueError("Unexpected feed link")
-        # Index topics for matching without redisplaying the publisher's article body.
-        words = re.findall(
-            "[a-z]{4,}",
-            re.sub("<[^>]*>", " ", item.findtext("description", "")).lower(),
-        )
-        yield {"title": title, "url": link, "tags": " ".join(sorted(set(words)))[:1000]}
+from feeds import download, parse_feed, refresh_all
 
 
 def normalize(row, source):
@@ -69,6 +51,10 @@ def normalize(row, source):
         "level": level,
         "tags": row.get("tags", "").strip(),
         "prompt": row.get("prompt", "").strip(),
+        **{
+            k: (row.get(k) or "").strip()
+            for k in ("school", "major", "degree", "region", "citizenship")
+        },
     }
 
 
@@ -116,9 +102,8 @@ def initialize():
         load("sample", samples())
 
 
-def refresh(fetch=None):
+def refresh(fetch=None, source="Scholars4Dev"):
     """Claim a durable cooldown before I/O, including failed attempts."""
-    source = "Scholars4Dev"
     now = int(time.time())
     try:
         with engine.begin() as db:
@@ -134,23 +119,23 @@ def refresh(fetch=None):
     except IntegrityError:
         return None
     if fetch is None:
-        fetch = fetch_feed
-    return load(source, rss(fetch()))
+        fetch = fetch_feed if source == "Scholars4Dev" else lambda: download(source)
+    return load(source, parse_feed(fetch(), source))
 
 
 def fetch_feed():
-    with urlopen(
-        Request(FEED, headers={"User-Agent": "FolioScholarshipReader/1.0"}), timeout=20
-    ) as response:
-        return response.read(2_000_000)
+    return download("Scholars4Dev")
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("source", choices=["rss", "csv", "sample"])
+    parser.add_argument("source", choices=["rss", "csv", "sample", "all"])
     parser.add_argument("--file")
     args = parser.parse_args()
     schema.create_all(engine)
+    if args.source == "all":
+        print(refresh_all())
+        raise SystemExit(0)
     if args.source == "rss":
         count = refresh()
         if count is None:

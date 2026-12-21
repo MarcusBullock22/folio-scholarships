@@ -2,24 +2,37 @@
 <div class="hero">
 {% include "book.html" %}
 <b>FUNDING OVERVIEW</b>
-<h1>Your scholarship plan</h1><div id="next">Track your next deadline and compare awards.</div></div>
+<h1>Your funding plan</h1><div id="next">Track your next deadline and compare awards.</div></div>
 <section class="metrics">
 <div><small>Open funding</small><h2 id="potential">—</h2></div>
 <div><small>Awaiting decision</small><h2 id="pending">—</h2></div>
 <div><small>Awarded</small><h2 id="awarded">—</h2></div>
 <div><small>Acceptance rate</small><h2 id="rate">—</h2></div>
 </section>
+{% if not guest %}
+<section class="card deadlines">
+<div class="row"><h2>Deadlines</h2><button class="secondary" id="calendar">Export calendar</button></div>
+<strong id="urgent"></strong>
+<div id="dueList"></div>
+<small>Calendar exports include reminders seven days and one day before each deadline. Import the file into your calendar. Changes in Folio do not sync automatically.</small>
+</section>
+{% endif %}
+<details class="card"><summary>Application progress</summary><div id="bars"></div>
+<small>{% if guest %}All dashboard totals are illustrative.{% else %}Sample awards are excluded.{% endif %} Open funding includes undecided applications. Acceptance uses decided applications only. Missing amounts add $0.</small></details>
 <div class="card">
-<h2>Application progress</h2><div id="bars"></div>
-<small>{% if guest %}All dashboard totals are illustrative.{% else %}Sample awards are excluded.{% endif %} Open funding includes undecided applications. Acceptance uses decided applications only. Missing amounts add $0.</small></div>
-<div class="card">
-<div class="row"><h2>Match profile</h2><button id="match">Update matches</button></div>
+<div class="row"><h2>Your match profile</h2><button id="match">Update matches</button></div>
 <div class="grid"><label>Study level<select id="level"><option value="">Any</option><option>High school</option><option>Undergraduate</option><option>Graduate</option></select></label>
 <label>GPA · 4.0 scale<input id="gpa" type="number" step=".01" min="0" max="4" placeholder="Optional"></label></div>
 <label>Field of study, skills &amp; interests<input id="interests" maxlength="1000" placeholder="Data analytics, Python, community service"></label>
+{% if not guest %}{% include "profile.html" %}{% endif %}
 </div>
 <div class="row"><h2>Discover scholarships</h2><small id="found"></small></div>
 <div class="grid filters"><input type="search" id="query" placeholder="Search listings" aria-label="Search listings"><select id="source" aria-label="Listing source"><option value="live">Public & partner feeds</option><option value="sample">Sample awards</option></select></div>
-<p>Priority points combine topic similarity, deadline proximity and award size. Known level or GPA conflicts are filtered out. Check eligibility, dates and amounts with the sponsor. Public leads may include roundups.</p>
+<div class="grid filters">
+<label>Eligibility<select id="fit"><option value="">All leads</option><option>Listed criteria met</option><option>Needs details</option></select></label>
+<label>Sort by<select id="order"><option value="rank">Best fit</option><option value="date">Closest deadline</option><option value="amount">Highest award</option></select></label>
+</div>
+<small id="sync" role="status"></small>
+<details><summary>How ranking works</summary><p>Priority points combine topic similarity, deadline proximity and award size. Known level or GPA conflicts are filtered out. Check eligibility, dates and amounts with the sponsor. Public leads may include roundups.</p></details>
 <div id="results"></div>
 </section>

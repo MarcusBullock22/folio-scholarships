@@ -391,3 +391,111 @@ footer {
   font-size: 14px;
   border-radius: 12px;
 }
+
+/* Discovery stays usable when sponsors supply long names and requirements. */
+#overview .hero {
+  background: linear-gradient(115deg, #102f29, #1d604a);
+}
+#overview .metrics > div {
+  border-top: 3px solid #619c81;
+}
+#overview summary {
+  cursor: pointer;
+  font-weight: 650;
+  padding: 0.5rem 0;
+}
+.profile {
+  border-top: 1px solid var(--line);
+  margin-top: 1rem;
+  padding-top: 0.5rem;
+}
+.filters {
+  align-items: end;
+  margin: 10px 0;
+}
+#sync {
+  display: block;
+  line-height: 1.8;
+  margin: 10px 0;
+  color: #436252;
+}
+#results .card {
+  border: 1px solid var(--line);
+  border-top: 4px solid #398065;
+  overflow-wrap: anywhere;
+}
+#results .card b {
+  font-size: 0.8rem;
+  color: #35624d;
+}
+#results .card strong {
+  display: inline-block;
+  background: #e9f4ed;
+  padding: 3px 10px;
+  border-radius: 20px;
+  margin-bottom: 6px;
+}
+#results .card h2 {
+  font: 600 1.45rem/1.24 Georgia;
+}
+#results .card .row {
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+@media (max-width: 600px) {
+  #overview .row {
+    flex-wrap: wrap;
+  }
+  header span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .metrics > div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+}
+#facts {
+  max-height: 200px;
+  overflow: auto;
+  margin-bottom: 12px;
+}
+#facts label {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 9px;
+  background: var(--paper);
+  overflow-wrap: anywhere;
+}
+#facts input {
+  width: auto;
+  flex: none;
+}
+#writingNote {
+  display: block;
+  margin: 8px 0;
+}
+.deadlines .deadline {
+  display: block;
+  text-align: left;
+  background: var(--paper);
+  color: var(--ink);
+  width: 100%;
+  margin: 6px 0;
+  overflow-wrap: anywhere;
+}
+.deadlines .deadline:hover {
+  background: #dcede4;
+}
+#dueList {
+  max-height: 200px;
+  overflow: auto;
+}
+#handoff .row {
+  flex-wrap: wrap;
+}
+#handoff[data-ready="false"] #review {
+  color: #854200;
+}

@@ -1,0 +1,8 @@
+{
+  "manifest_version": 3,
+  "name": "Folio · Application helper",
+  "version": "1.0.0",
+  "description": "Move selected text from local Folio to a scholarship form after review.",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "action": {"default_popup": "popup.html"}
+}

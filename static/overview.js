@@ -31,6 +31,7 @@ export function stats(data) {
 
 export function discover(profile, save, flush, getItems, open) {
   let listings = [],
+    initialized = false,
     lastProfile = "",
     loading = false;
   function render() {
@@ -39,8 +40,18 @@ export function discover(profile, save, flush, getItems, open) {
     const results = listings.filter(
       (r) =>
         (r.source === "sample") === sample &&
-        r.title.toLowerCase().includes(query),
+        (!$("fit").value || $("fit").value === r.fit) &&
+        [r.title, r.source, ...r.overlap]
+          .join(" ")
+          .toLowerCase()
+          .includes(query),
     );
+    if ($("order").value === "date")
+      results.sort((a, b) =>
+        (a.date || "9999").localeCompare(b.date || "9999"),
+      );
+    if ($("order").value === "amount")
+      results.sort((a, b) => (b.amount || 0) - (a.amount || 0));
     $("found").textContent = results.length + " results";
     const container = $("results");
     container.replaceChildren();
@@ -48,10 +59,14 @@ export function discover(profile, save, flush, getItems, open) {
       container.append(
         node(
           "p",
-          "No matching listings. Change the source, search or profile.",
+          sample
+            ? "No sample matches."
+            : "No matches yet. Update matches after the first local import, or adjust the filters.",
         ),
       );
-    const tracked = new Set(getItems().map((a) => a.key));
+    const tracked = new Set(
+      getItems().flatMap((a) => [a.key, a.url].filter(Boolean)),
+    );
     let shown = 0;
     function more() {
       for (const r of results.slice(shown, shown + 20)) {
@@ -60,13 +75,15 @@ export function discover(profile, save, flush, getItems, open) {
         card.append(
           node("b", r.source + " · " + r.score + " priority points"),
           node("h2", r.title),
+          node("strong", r.fit),
+          node("div", r.missing.join(" · ")),
         );
         card.append(
           node(
             "p",
             [
               r.amount ? money(r.amount) : "Amount unknown",
-              r.date ? "Due " + r.date : "Verify deadline",
+              r.date ? "Due " + r.date : "Date unknown",
               ...r.checks,
             ].join(" · "),
           ),
@@ -77,7 +94,9 @@ export function discover(profile, save, flush, getItems, open) {
         actions.className = "row";
         const button = node(
           "button",
-          tracked.has(r.key) ? "Open application" : "Track award",
+          tracked.has(r.key) || (r.url && tracked.has(r.url))
+            ? "Open application"
+            : "Track award",
         );
         button.onclick = () => open(r);
         if (r.url) {
@@ -105,7 +124,11 @@ export function discover(profile, save, flush, getItems, open) {
   }
   async function refresh() {
     if (loading) return;
-    if (lastProfile === JSON.stringify(profile)) {
+    if (
+      initialized &&
+      document.body.dataset.uid === "0" &&
+      lastProfile === JSON.stringify(profile)
+    ) {
       render();
       return;
     }
@@ -113,15 +136,26 @@ export function discover(profile, save, flush, getItems, open) {
     $("match").disabled = true;
     try {
       if (!(await flush())) return;
-      const signature = JSON.stringify(profile);
+
       const guest = document.body.dataset.uid === "0";
+      const signature = JSON.stringify(profile);
       const data = guest
         ? await request("/demo/matches", profile)
         : await request("/matches");
       listings = data.listings;
       lastProfile = signature;
-      if (guest || !listings.some((r) => r.source !== "sample"))
-        $("source").value = "sample";
+      if (!guest) {
+        $("sync").textContent =
+          Object.entries(data.feeds)
+            .map(
+              ([source, stamp]) =>
+                source + " · " + new Date(stamp).toLocaleDateString(),
+            )
+            .join("   /   ") ||
+          "Waiting for the first import. Update matches to reload the local catalog.";
+      }
+      if (guest && !initialized) $("source").value = "sample";
+      initialized = true;
       render();
     } catch (e) {
       $("found").textContent = e.message;
@@ -138,6 +172,7 @@ export function discover(profile, save, flush, getItems, open) {
     };
   }
   $("match").onclick = refresh;
-  $("query").oninput = $("source").onchange = render;
+  $("query").oninput = render;
+  for (const id of ["source", "fit", "order"]) $(id).onchange = render;
   return refresh;
 }

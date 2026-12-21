@@ -33,11 +33,20 @@
 </div>
 <label>Essay prompt<textarea id="prompt" rows="2" placeholder="Paste the scholarship question here…"></textarea></label>
 </section>
-<details class="card" {% if guest %}hidden{% endif %}><summary>Background &amp; optional AI draft</summary>
+<details class="card" {% if guest %}hidden{% endif %}><summary>Essay studio · profile evidence and drafting</summary>
+{% if not guest %}
+<h3>Evidence from your profile</h3>
+<p>Choose facts relevant to the question. Importing them also fills empty career goals. Nothing goes to an AI provider until you confirm.</p>
+<div id="facts"></div>
+<button class="secondary" id="useFacts">Use selected facts</button>
+<small role="status" id="writingNote"></small>
+{% endif %}
 <label>Personal experience<textarea rows="3" id="story" placeholder="What did you do, and what changed?"></textarea></label>
 <label>Career goals<textarea rows="2" id="goals"></textarea></label>
 <label>Import résumé · DOCX, up to 5 MB<input type="file" id="file" accept=".docx"></label>
 <label>Résumé excerpts · temporary, cleared when switching applications<textarea rows="4" id="resume" placeholder="Keep only relevant details. Remove contact information."></textarea></label>
+{% if not guest %}<button id="outline" class="secondary">Build a guided draft locally</button>
+<p>Guided drafts combine your text with bracketed writing prompts. Replace the prompts before applying.</p>{% endif %}
 <p>Check the sponsor’s AI policy first. Generating sends the name of the award, prompt, word limit, experience, goals and résumé excerpts to OpenAI. Charges may apply.</p>
 {% if enabled %}<button id="generate">Generate a draft</button>{% else %}<small>Set OPENAI_API_KEY and restart to enable AI drafting. Manual writing is always available.</small>{% endif %}
 </details>
@@ -47,5 +56,5 @@
 <textarea id="essay" rows="10" aria-label="Essay" placeholder="Start with a moment that answers the prompt…"></textarea>
 <div class="row"><button class="link" id="undo">Restore previous draft</button><div><button id="txt" class="secondary">TXT</button> <button id="docx" {% if guest %}hidden{% endif %}>Export DOCX ↓</button></div></div>
 </section>
-{% if not guest %}<footer>Saved to your Folio account. Résumé excerpts stay temporary.</footer>{% endif %}
+{% if not guest %}{% include "handoff.html" %}<footer>Profile text persists locally. Temporary excerpts clear on application change. Drafts may include selected facts.</footer>{% endif %}
 </div></article></main></body></html>

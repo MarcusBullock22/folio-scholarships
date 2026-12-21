@@ -12,7 +12,8 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from accounts import api
-from database import engine
+from applicant import LIMITS
+from database import engine, users
 from generate_essay import generate_essay, load_resume_from_docx
 from guest import guest
 from ingest import initialize
@@ -108,8 +109,14 @@ def home():
     if app.config["PUBLIC_DEMO"]:
         return render_template("index.html", guest=True, enabled=False)
     if "uid" not in session:
-        return render_template("login.html")
-    return render_template("index.html", enabled=bool(os.getenv("OPENAI_API_KEY")))
+        with engine.connect() as db:
+            closed = os.getenv("FOLIO_SINGLE_USER") == "1" and bool(
+                db.scalar(users.select().limit(1))
+            )
+        return render_template("login.html", closed=closed)
+    return render_template(
+        "index.html", limits=LIMITS, enabled=bool(os.getenv("OPENAI_API_KEY"))
+    )
 
 
 @app.post("/resume")

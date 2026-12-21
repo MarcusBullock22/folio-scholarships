@@ -5,6 +5,8 @@ from datetime import date
 from functools import lru_cache
 from math import sqrt
 
+from eligibility import assess, unique_listings
+
 CONCEPTS = {
     "computing": "computing code coding software programming developer python computer",
     "data": "analytics data analysis databases sql statistics machine ai",
@@ -52,21 +54,22 @@ def listing_terms(title, tags):
 
 def rank(profile, rows, today=None):
     today = today or date.today()
-    interests = concepts(profile.get("interests", ""))
+    interests = concepts(
+        " ".join(
+            profile.get(k, "")
+            for k in ("interests", "major", "degree", "objective", "achievements")
+            if isinstance(profile.get(k), str)
+        )
+    )
     results = []
-    for row in rows:
+    for row in unique_listings(rows):
         deadline = date.fromisoformat(row["date"]) if row["date"] else None
         if deadline and deadline < today:
             continue
-        checks = []
-        if row["level"]:
-            if profile.get("level") and row["level"] != profile["level"]:
-                continue
-            checks.append(row["level"])
-        if row["gpa"] is not None:
-            if profile.get("gpa") and float(profile["gpa"]) < row["gpa"]:
-                continue
-            checks.append(f"{row['gpa']}+ GPA")
+        decision = assess(row, profile)
+        if decision is None:
+            continue
+        checks, missing = decision
         terms = listing_terms(row["title"], row["tags"])
         overlap = sorted(interests & terms)
         similarity = len(overlap) / sqrt(max(1, len(interests) * len(terms)))
@@ -76,14 +79,22 @@ def rank(profile, rows, today=None):
         points = round(65 * similarity + 20 * urgency + 15 * value)
         results.append(
             {k: v for k, v in row.items() if k != "tags"}
-            | {"score": points, "overlap": overlap, "checks": checks}
+            | {
+                "score": points,
+                "overlap": overlap,
+                "checks": checks,
+                "missing": missing,
+                "fit": "Needs details" if missing else "Listed criteria met",
+            }
         )
     return sorted(results, key=lambda r: (-r["score"], r["date"] or "9999", r["title"]))
 
 
 def dashboard(items):
     actual = [
-        a for a in items if a.get("source") != "sample" and a.get("title", "").strip()
+        a
+        for a in items
+        if a.get("source") != "sample" and (a.get("title") or "").strip()
     ]
     totals = {
         s: 0 for s in ["Researching", "Drafting", "Submitted", "Awarded", "Declined"]

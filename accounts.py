@@ -1,16 +1,18 @@
 """Account-scoped workspace reads and optimistic concurrency control."""
 
+import os
 import re
 from datetime import date
 from urllib.parse import urlsplit
 
 from flask import Blueprint, request, session
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from werkzeug.security import check_password_hash, generate_password_hash
 
+from applicant import valid_profile
 from application_store import InvalidSnapshot, commit
-from database import applications, engine, users
+from database import applications, engine, runs, users
 from discovery import recommendations
 from matching import dashboard
 
@@ -36,6 +38,14 @@ def login():
         digest = generate_password_hash(password)
         try:
             with engine.begin() as db:
+                if os.getenv("FOLIO_SINGLE_USER") == "1":
+                    # Serialize first registration on the personal SQLite database.
+                    if db.dialect.name == "sqlite":
+                        db.exec_driver_sql("BEGIN IMMEDIATE")
+                    if db.scalar(select(users.c.id).limit(1)):
+                        return {
+                            "error": "Registration closed. Sign in to the existing account."
+                        }, 403
                 uid = db.execute(
                     users.insert().values(name=name, password_hash=digest)
                 ).inserted_primary_key[0]
@@ -73,6 +83,8 @@ def valid_item(a):
         "goals",
         "essay",
         "previous",
+        "portal",
+        "receipt",
         "url",
         "key",
         "source",
@@ -100,7 +112,7 @@ def valid_item(a):
 
 
 def valid_state(profile, items):
-    if not isinstance(profile, dict) or set(profile) - {"gpa", "level", "interests"}:
+    if not valid_profile(profile):
         return False
     try:
         gpa = profile.get("gpa", "")
@@ -176,4 +188,12 @@ def save_state():
 
 @api.get("/matches")
 def matches():
-    return {"listings": recommendations(session["uid"])}
+    with engine.connect() as db:
+        feeds = dict(
+            db.execute(
+                select(runs.c.source, func.max(runs.c.timestamp))
+                .where(runs.c.source != "sample")
+                .group_by(runs.c.source)
+            ).all()
+        )
+    return {"listings": recommendations(session["uid"]), "feeds": feeds}

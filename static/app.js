@@ -34,12 +34,21 @@ const state = guest
       alert(error.message);
       throw error;
     });
+import { writingTools } from "./writing.js";
+import { connectProfile } from "./profile.js";
 const profile = state.profile;
 let items = state.items.length ? [...state.items] : [blank()];
 let current = items[0];
 const { schedule: save, flush } = guest
   ? { schedule: () => stats(totals(items)), flush: async () => true }
   : autosave(state, () => ({ items, profile }), stats);
+import { review } from "./handoff.js";
+if (!guest) fields.push("portal", "receipt");
+const reviewPanel = guest ? null : review(() => current, profile, update, save);
+const suggest = guest
+  ? null
+  : writingTools(profile, () => current, update, save);
+if (!guest) connectProfile(profile, save);
 stats(state.stats);
 $("saved").textContent = guest ? "Preview" : "✓ Connected";
 function due(item) {
@@ -81,6 +90,7 @@ function list() {
   if (!nav.childElementCount) nav.textContent = "No matches";
 }
 function update(refreshList = true) {
+  reviewPanel?.();
   if (refreshList) list();
   $("heading").textContent = current.title || "Untitled application";
   $("timing").textContent =
@@ -111,8 +121,10 @@ function select(item) {
   $("visit").href = item.url || "#";
   window.scrollTo(0, 0);
   current = item;
+  suggest?.();
+  if (!guest) $("writingNote").textContent = "";
   $("resume").value = $("file").value = $("search").value = "";
-  for (const field of fields) $(field).value = item[field];
+  for (const field of fields) $(field).value = item[field] || "";
   update();
 }
 function add(data) {
@@ -242,7 +254,9 @@ const refresh = discover(
   flush,
   () => items,
   (r) => {
-    const found = items.find((a) => a.key === r.key);
+    const found = items.find(
+      (a) => a.key === r.key || (r.url && a.url === r.url),
+    );
     if (found) return select(found);
     const { key, title, date, prompt, source, url } = r;
     add({
@@ -256,7 +270,9 @@ const refresh = discover(
     });
   },
 );
+import { renderDeadlines } from "./deadlines.js";
 function home() {
+  if (!guest) renderDeadlines(items, select);
   $("overview").hidden = false;
   $("editor").hidden = true;
   const next = items
@@ -297,5 +313,9 @@ if (!guest && localStorage.getItem("folio-v1")) {
     $("import").hidden = true;
   };
 }
+if (!guest)
+  setInterval(() => {
+    if (!$("overview").hidden) renderDeadlines(items, select);
+  }, 60000);
 list();
 home();

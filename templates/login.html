@@ -9,5 +9,5 @@
 <label>Username<input id="name" required minlength="3" maxlength="48" autocomplete="username"></label>
 <label>Password<input type="password" required id="password" autocomplete="current-password" minlength="12" maxlength="256"></label>
 <p>Choose at least 12 characters. Keep your password safe. This edition has no password reset.</p>
-<div class="row"><button value="login">Sign in</button><button class="secondary" value="register">Create account</button></div>
+<div class="row"><button value="login">Sign in</button>{% if not closed %}<button class="secondary" value="register">Create account</button>{% endif %}</div>
 <p class="over" role="alert" id="message"></p></form></main></body></html>
