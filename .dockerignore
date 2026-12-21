@@ -1,7 +1,10 @@
 *
-!workspace.py
-!ingest.py
-!requirements.txt
+!services/
+!services/importer/
+!services/importer/ingest.py
+!infrastructure/
+!infrastructure/python/
+!infrastructure/python/requirements.txt
 !folio/
 !folio/**
 **/__pycache__/

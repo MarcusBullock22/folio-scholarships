@@ -50,9 +50,13 @@ class LayoutTests(unittest.TestCase):
 
     def test_sample_command_outside_repo(self):
         with tempfile.TemporaryDirectory() as folder:
-            env = dict(os.environ, DATABASE_URL=f"sqlite:///{folder}/sample.sqlite")
+            env = dict(
+                os.environ,
+                PYTHONPATH=str(ROOT),
+                DATABASE_URL=f"sqlite:///{folder}/sample.sqlite",
+            )
             result = subprocess.run(
-                [sys.executable, str(ROOT / "ingest.py"), "sample"],
+                [sys.executable, str(ROOT / "services/importer/ingest.py"), "sample"],
                 cwd=folder,
                 env=env,
                 capture_output=True,
@@ -93,3 +97,20 @@ class LayoutTests(unittest.TestCase):
         self.assertFalse(claim_refresh(source, 100 + 86399))
         self.assertTrue(claim_refresh(uuid4().hex, 100))
         self.assertTrue(claim_refresh(source, 100 + 86400))
+
+    def test_service_paths(self):
+        import tomllib
+
+        for service in ("web", "importer"):
+            path = ROOT / "services" / service / "railway.toml"
+            config = tomllib.loads(path.read_text())
+            self.assertTrue((ROOT / config["build"]["dockerfilePath"]).is_file())
+
+        launcher = ROOT / "services/personal/Start-Folio.cmd"
+        self.assertEqual(launcher.parent.parents[1], ROOT)
+        requirements = "infrastructure/python/requirements.txt"
+        self.assertTrue((ROOT / requirements).is_file())
+        self.assertIn(requirements, launcher.read_text().replace(chr(92), "/"))
+        for line in (ROOT / "Dockerfile").read_text().splitlines():
+            if line.startswith("COPY "):
+                self.assertTrue((ROOT / line.split()[1]).exists(), line)

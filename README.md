@@ -13,12 +13,12 @@ Folio brings scholarship leads into a local catalog and ranks them against an ap
 
 ## Run the personal edition
 
-**Windows** · With Python 3.12 installed, double-click [Start-Folio.cmd](Start-Folio.cmd). The launcher prepares a virtual environment, installs dependencies and opens Folio. Closing the server stops background imports.
+**Windows** · With Python 3.12 installed, double-click [services/personal/Start-Folio.cmd](services/personal/Start-Folio.cmd). The launcher prepares a virtual environment, installs dependencies and opens Folio. Closing the server stops background imports.
 
 **Terminal** · From the repository root with an activated Python 3.12 virtual environment:
 
 ```sh
-python -m pip install -r requirements.txt
+python -m pip install -r infrastructure/python/requirements.txt
 python -m folio.personal
 ```
 
@@ -43,10 +43,10 @@ A failed refresh preserves the last successful snapshot. Feeds can include round
 
 | Command | Purpose |
 | --- | --- |
-| `python ingest.py all` | Refresh eligible RSS sources |
-| `python ingest.py rss` | Refresh Scholars4Dev only |
-| `python ingest.py csv --file awards.csv` | Replace the partner catalog using the [CSV schema](folio/catalog/data/partner-template.csv) |
-| `python ingest.py sample` | Regenerate fictional deadlines |
+| `python -m folio.catalog.ingest all` | Refresh eligible RSS sources |
+| `python -m folio.catalog.ingest rss` | Refresh Scholars4Dev only |
+| `python -m folio.catalog.ingest csv --file awards.csv` | Replace the partner catalog using the [CSV schema](folio/catalog/data/partner-template.csv) |
+| `python -m folio.catalog.ingest sample` | Regenerate fictional deadlines |
 
 CSV rows require a title and HTTPS URL. Optional fields include an ISO deadline, whole-dollar amount, minimum GPA, study level, topic tags, prompt, school, major, degree, region and citizenship. Region and citizenship use two-letter codes. Multiple accepted values use a vertical bar such as `NC|VA`.
 
@@ -65,3 +65,15 @@ CSV rows require a title and HTTPS URL. Optional fields include an ISO deadline,
 | Regression coverage and performance | [Tests](tests) · [Benchmark](tools/benchmark.py) |
 
 The hosted demo runs with private endpoints disabled. The local development server, PostgreSQL configuration and optional drafting settings are described in [deployment modes](docs/deployment.md).
+
+## Service boundaries
+
+Folio shares one Python package and one database schema. Each process has a separate startup path. Business rules stay in [folio](folio/) so the personal server and scheduled importer apply the same rules.
+
+| Process | Startup and configuration | Responsibility |
+| --- | --- | --- |
+| Personal | [Windows launcher](services/personal/Start-Folio.cmd) · [Python startup](folio/personal.py) | Serve the private workspace on loopback and refresh feeds daily |
+| Web | [Development server](services/web/__main__.py) · [Railway settings](services/web/railway.toml) | Serve requests and report database readiness |
+| Importer | [Railway launcher](services/importer/ingest.py) · [Job settings](services/importer/railway.toml) | Import a catalog once and exit |
+
+[Python dependencies](infrastructure/python/requirements.txt) and [local PostgreSQL Compose settings](infrastructure/docker/compose.yaml) live under infrastructure. The [Dockerfile](Dockerfile) stays at the root for Railway discovery. See [deployment modes](docs/deployment.md) for commands.

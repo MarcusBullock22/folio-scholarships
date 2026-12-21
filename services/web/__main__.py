@@ -1,4 +1,4 @@
-"""Gunicorn and developer entry point."""
+"""Local development server without the personal refresh thread."""
 from folio.web.app import app
 
 if __name__ == "__main__":
